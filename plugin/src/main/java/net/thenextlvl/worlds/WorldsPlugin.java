@@ -1,7 +1,8 @@
 package net.thenextlvl.worlds;
 
 import dev.faststats.ErrorTracker;
-import dev.faststats.bukkit.BukkitContext;
+import dev.faststats.FastStatsContext;
+import dev.faststats.bukkit.FastStatsBukkit;
 import dev.faststats.data.Metric;
 import io.papermc.paper.ServerBuildInfo;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -51,6 +52,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 @NullMarked
@@ -87,14 +89,14 @@ public final class WorldsPlugin extends JavaPlugin implements PluginAccess, Worl
             .build();
 
     private final PluginVersionChecker versionChecker = new PluginVersionChecker(this);
-    private final BukkitContext context = new BukkitContext.Factory(this, "978c4aa9ecf78ae2e9c0776601fd4c6c")
+    private final FastStatsContext context = FastStatsBukkit.builder(this)
             .errorTrackerService(ERROR_TRACKER)
             .metrics(factory -> factory
                     .addMetric(addGeneratorChart())
                     .addMetric(addWorldsChart())
                     .addMetric(addDimensionsChart())
                     .create())
-            .create();
+            .build();
 
     private final Metrics metrics = new Metrics(this, 19652);
 
@@ -105,13 +107,31 @@ public final class WorldsPlugin extends JavaPlugin implements PluginAccess, Worl
     }
 
     private VersionHandler selectImplementation() {
-        final var s = ServerBuildInfo.buildInfo().minecraftVersionId();
-        if (s.contains("26.1.2")) {
+        if (isPatchOf(26, 1, 2)) {
             return new net.thenextlvl.worlds.versions.v26_1_2.SimpleVersionHandler(this);
-        } else if (s.equals("26.2")) {
+        } else if (isPatchOf(26, 2, 0)) {
             return new net.thenextlvl.worlds.versions.v26_2.SimpleVersionHandler(this);
+        } else if (isPatchOf(26, 3, 0)) {
+            return new net.thenextlvl.worlds.versions.v26_3.SimpleVersionHandler(this);
+        } else if (isPatchOf(26, 4, 0)) {
+            return new net.thenextlvl.worlds.versions.v26_4.SimpleVersionHandler(this);
         }
-        throw new IllegalStateException("No implementation found for version: " + s + ", check for an update.");
+        throw new IllegalStateException("No implementation found for version: "
+                + ServerBuildInfo.buildInfo().minecraftVersionName()
+                + ", check for an update.");
+    }
+
+    private static final Pattern RELEASE_VERSION = Pattern.compile("(\\d+)\\.(\\d+)(?:\\.(\\d+))?");
+
+    private static boolean isPatchOf(final int major, final int minor, final int patch) {
+        final var version = ServerBuildInfo.buildInfo().minecraftVersionId();
+        final var matcher = RELEASE_VERSION.matcher(version);
+        if (!matcher.matches()) return false;
+        if (!matcher.group(1).equals(String.valueOf(major))) return false;
+        if (!matcher.group(2).equals(String.valueOf(minor))) return false;
+
+        final var currentPatch = matcher.group(3) != null ? Integer.parseInt(matcher.group(3)) : 0;
+        return patch <= currentPatch;
     }
 
     @Override

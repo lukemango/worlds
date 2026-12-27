@@ -22,7 +22,6 @@ allprojects {
     }
 
     repositories {
-        mavenCentral()
         maven("https://repo.thenextlvl.net/releases")
         maven("https://repo.thenextlvl.net/snapshots")
         maven("https://repo.papermc.io/repository/maven-public/")
@@ -31,7 +30,7 @@ allprojects {
 
     dependencies {
         testImplementation("org.junit.jupiter:junit-jupiter")
-        testImplementation(platform("org.junit:junit-bom:6.1.0"))
+        testImplementation(platform("org.junit:junit-bom:6.2.0-SNAPSHOT"))
         testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     }
 
